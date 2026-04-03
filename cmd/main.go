@@ -12,14 +12,16 @@ func main() {
 	var infile string
 	var outfile string
 	var mapfile string
+	var mtype string
 
 	flag.StringVar(&infile, "infile", "", "input file")
 	flag.StringVar(&outfile, "outfile", "", "outfile file")
 	flag.StringVar(&mapfile, "mapfile", "", "the ID mapping file")
+	flag.StringVar(&mtype, "mtype", "2", "metrics type (2 = views)")
 	flag.Parse()
 
 	// check the must have's
-	if len(infile) == 0 || len(outfile) == 0 || len(mapfile) == 0 {
+	if len(infile) == 0 || len(outfile) == 0 || len(mapfile) == 0 || len(mapfile) == 0 {
 		flag.PrintDefaults()
 		os.Exit(1)
 	}
@@ -36,7 +38,7 @@ func main() {
 		os.Exit(1)
 	}
 
-	err = writeStatsCsv(stats, idmap, outfile)
+	err = writeStatsCsv(stats, mtype, idmap, outfile)
 	if err != nil {
 		fmt.Printf("ERROR: terminating with '%s'\n", err.Error())
 		os.Exit(1)

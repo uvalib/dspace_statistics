@@ -6,43 +6,46 @@ package main
 
 import (
 	"fmt"
-	"github.com/google/uuid"
 	"os"
 	"strings"
+
+	"github.com/google/uuid"
 )
 
 // isBot,statistics_type,scopeId,ip,query,dns,userAgent,type,referrer,uid,rpp,owningItem,scopeType,sortOrder,bundleName,sortBy,id,time,page,epersonid,owningComm,owningColl
 // from statistics CSV
-var header = "isBot,statistics_type,scopeId,ip,query,dns,userAgent,type,referrer,uid,rpp,owningItem,scopeType,sortOrder,bundleName,sortBy,id,time,page,epersonid,owningComm,owningColl"
+//var header = "isBot,statistics_type,scopeId,ip,query,dns,userAgent,type,referrer,uid,rpp,owningItem,scopeType,sortOrder,bundleName,sortBy,id,time,page,epersonid,owningComm,owningColl"
+
+var header = "statistics_type,userAgent,type,uid,id,time"
 
 const (
-	isBot = iota
-	statistics_type
-	scopeId
-	ip
-	query
-	dns
+	statistics_type = iota
+	//	isBot
+	//	scopeId
+	//	ip
+	//	query
+	//	dns
 	userAgent
 	theType
-	referrer
+	//	referrer
 	uid
-	rpp
-	owningItem
-	scopeType
-	sortOrder
-	bundleName
-	sortBy
+	//	rpp
+	//	owningItem
+	//	scopeType
+	//	sortOrder
+	//	bundleName
+	//	sortBy
 	id
 	theTime
-	page
-	epersonid
-	owningComm
-	owningColl
+	//	page
+	//	epersonid
+	//	owningComm
+	//	owningColl
 
 	fieldCount
 )
 
-func writeStatsCsv(stats []LegacyStats, idmap map[string]string, outfile string) error {
+func writeStatsCsv(stats []LegacyStats, mtype string, idmap map[string]string, outfile string) error {
 
 	file, err := os.OpenFile(outfile, os.O_CREATE|os.O_WRONLY, 0644)
 	if err != nil {
@@ -55,38 +58,51 @@ func writeStatsCsv(stats []LegacyStats, idmap map[string]string, outfile string)
 		return err
 	}
 
-	count := 0
+	total := 0
 	for _, stat := range stats {
-		// ignore file statistics for now
-		if len(stat.FileId) != 0 {
-			fmt.Printf("WARNING: ignoring file statistics for now\n")
-			continue
+
+		count := 0
+		var newId string
+
+		// file views
+		if len(stat.WorkId) != 0 {
+			newId = idmap[stat.WorkId]
+			if len(newId) == 0 {
+				fmt.Printf("WARNING: cannot find mapping for WorkId [%s], ignoring\n", stat.WorkId)
+				continue
+			}
+			count = stat.Views
 		}
 
-		// find the mapping to the new ID and ignore if we cannot find it
-		newId := idmap[stat.WorkId]
-		if len(newId) == 0 {
-			fmt.Printf("WARNING: cannot find mapping for [%s], ignoring\n", stat.WorkId)
-			continue
+		// file downloads
+		if len(stat.FileId) != 0 {
+			newId = idmap[stat.FileId]
+			if len(newId) == 0 {
+				fmt.Printf("WARNING: cannot find mapping for FileId [%s], ignoring\n", stat.FileId)
+				continue
+			}
+			count = stat.Downloads
 		}
 
 		rec := make([]string, fieldCount)
 
-		rec[isBot] = "false"
+		//		rec[isBot] = "false"
 		rec[statistics_type] = "view"
 		rec[userAgent] = "Imported from legacy system"
-		rec[theType] = "5" // a guess
+		rec[theType] = mtype
 		rec[uid] = uuid.NewString()
 		rec[id] = newId
 		rec[theTime] = stat.Created
 
-		if _, err := file.WriteString(strings.Join(rec, ",") + "\n"); err != nil {
-			return err
+		for ix := 0; ix < count; ix++ {
+			if _, err := file.WriteString(strings.Join(rec, ",") + "\n"); err != nil {
+				return err
+			}
+			total++
 		}
-		count++
 	}
 
-	fmt.Printf("INFO: written %d records to [%s]\n", count, outfile)
+	fmt.Printf("INFO: written %d records to [%s]\n", total, outfile)
 	return nil
 }
 
