@@ -1,0 +1,10 @@
+Merge production handle list and mapping to legacy ID's into a single file
+
+- Cleanup file from Nestor that maps DSpace production handles to UID's:
+
+cat prodHandles.csv | awk -F, '{printf "%s,%s\n", $2, $5}' | tr -d "\"" | grep -v NULL > map.txt
+
+Generate the correct mapping file based on file from Ray of mapping of libra ID's to DSpace production handles
+
+./mapper.ksh 2026-01-20-import-mapping libra-dspace-production-work-mappings.txt map.txt
+
