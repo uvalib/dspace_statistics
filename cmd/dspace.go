@@ -16,7 +16,7 @@ import (
 // from statistics CSV
 //var header = "isBot,statistics_type,scopeId,ip,query,dns,userAgent,type,referrer,uid,rpp,owningItem,scopeType,sortOrder,bundleName,sortBy,id,time,page,epersonid,owningComm,owningColl"
 
-var header = "statistics_type,userAgent,type,uid,id,time"
+var header = "statistics_type,userAgent,type,uid,owningItem,id,time"
 
 const (
 	statistics_type = iota
@@ -30,7 +30,7 @@ const (
 	//	referrer
 	uid
 	//	rpp
-	//	owningItem
+	owningItem
 	//	scopeType
 	//	sortOrder
 	//	bundleName
@@ -63,6 +63,7 @@ func writeStatsCsv(stats []LegacyStats, mtype string, idmap map[string]string, o
 
 		count := 0
 		var newId string
+		var owningId string
 
 		// file views
 		if len(stat.WorkId) != 0 {
@@ -82,6 +83,13 @@ func writeStatsCsv(stats []LegacyStats, mtype string, idmap map[string]string, o
 				continue
 			}
 			count = stat.Downloads
+
+			// downloads need an owning item connection
+			parts := strings.Split(newId, "|")
+			newId = parts[0]
+			if len(parts) == 2 {
+				owningId = parts[1]
+			}
 		}
 
 		rec := make([]string, fieldCount)
@@ -90,11 +98,12 @@ func writeStatsCsv(stats []LegacyStats, mtype string, idmap map[string]string, o
 		rec[statistics_type] = "view"
 		rec[userAgent] = "Imported from legacy system"
 		rec[theType] = mtype
-		rec[uid] = uuid.NewString()
 		rec[id] = newId
+		rec[owningItem] = owningId
 		rec[theTime] = stat.Created
 
 		for ix := 0; ix < count; ix++ {
+			rec[uid] = uuid.NewString()
 			if _, err := file.WriteString(strings.Join(rec, ",") + "\n"); err != nil {
 				return err
 			}
